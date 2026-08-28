@@ -1,0 +1,4 @@
+/bin/
+/dist/
+*.exe
+__debug_bin*
