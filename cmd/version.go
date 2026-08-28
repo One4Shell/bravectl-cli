@@ -1,11 +1,9 @@
 package cmd
 
 import (
-	"fmt"
-	"os"
-
 	"github.com/spf13/cobra"
 
+	"github.com/bravectl/bravectl/internal/output"
 	"github.com/bravectl/bravectl/internal/version"
 )
 
@@ -19,9 +17,11 @@ func newVersionCmd() *cobra.Command {
 		Short: "Print the CLI version",
 		Args:  cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
-			_, err := fmt.Fprintf(os.Stdout, "%s version %s (commit %s, built %s)\n",
-				rootCmd.Name(), version.Version, version.Commit, version.Date)
-			return err
+			return output.WriteJSON(struct {
+				Version string `json:"version"`
+				Commit  string `json:"commit,omitempty"`
+				Date    string `json:"date,omitempty"`
+			}{version.Version, version.Commit, version.Date})
 		},
 	}
 }

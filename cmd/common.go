@@ -11,13 +11,14 @@ import (
 )
 
 // Target is a CDP target as listed by /json/list. Field names match the API's
-// own keys (id, type, title, url); the WebSocket URL is kept for internal use.
+// own keys (id, type, title, url); the WebSocket URL is for internal use and
+// never appears in command output.
 type Target struct {
-	ID                  string `json:"id"`
-	Type                string `json:"type"`
-	Title               string `json:"title"`
-	URL                 string `json:"url"`
-	WebSocketDebuggerURL string `json:"-"`
+	ID                   string `json:"id"`
+	Type                 string `json:"type"`
+	Title                string `json:"title"`
+	URL                  string `json:"url"`
+	WebSocketDebuggerURL string `json:"webSocketDebuggerUrl,omitempty"`
 }
 
 // newClient builds the HTTP client from the resolved configuration.
@@ -37,10 +38,10 @@ func newClientFor(apiURL string) *client.Client {
 // listTargets fetches /json/list and re-keys it into []Target.
 func listTargets(cl *client.Client) ([]Target, error) {
 	var raw []struct {
-		ID                  string `json:"id"`
-		Type                string `json:"type"`
-		Title               string `json:"title"`
-		URL                 string `json:"url"`
+		ID                   string `json:"id"`
+		Type                 string `json:"type"`
+		Title                string `json:"title"`
+		URL                  string `json:"url"`
 		WebSocketDebuggerURL string `json:"webSocketDebuggerUrl"`
 	}
 	if _, err := cl.Do("GET", "/json/list", nil, nil, &raw); err != nil {
@@ -98,13 +99,9 @@ func dialTarget(t Target) *cdp.Conn {
 	return conn
 }
 
-// die emits the structured error (JSON on stderr in --json mode, plain text
-// otherwise) and exits 1.
+// die emits the structured error as JSON on stderr and exits 1.
 func die(e output.Err) {
-	if jsonOut {
-		output.Fail(e)
-	}
-	output.FailText(e.Code, e.Message)
+	output.Fail(e)
 }
 
 // httpErr maps an HTTP client failure onto the structured-error contract.

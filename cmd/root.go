@@ -15,22 +15,21 @@ var (
 	cfg         config.Config
 	apiURL      string
 	timeoutFlag time.Duration
-	jsonOut     bool
 )
 
 var rootCmd = &cobra.Command{
 	Use:   "bravectl",
-	Short: "Machine-readable CLI for Brave DevTools (CDP) on localhost:9222",
-	Long: "Machine-readable CLI for Brave DevTools (CDP) on localhost:9222\n\n" +
-		"Controls a Brave instance started with --remote-debugging-port=9222\n" +
-		"via the Chrome DevTools Protocol. The endpoint needs no credentials.\n\n" +
-		"Output contract: --json emits exactly one JSON document on stdout;\n" +
-		"errors are structured on stderr; exit codes are 0 success, 1 runtime\n" +
-		"failure, 2 usage error. Non-TTY output is always ANSI-free.",
-	SilenceUsage:  true,
-	SilenceErrors: true,
-	Version:       version.Version,
-	RunE: func(cmd *cobra.Command, args []string) error {
+	Short: "Control Brave via DevTools (CDP) on localhost:9222",
+	Long: "Control a Brave instance started with --remote-debugging-port=9222 via the\n" +
+		"Chrome DevTools Protocol.\n\n" +
+		"Every command prints exactly one JSON object on stdout; errors are one JSON\n" +
+		"object on stderr. Exit codes: 0 success, 1 runtime failure, 2 usage error.",
+	SilenceUsage:       true,
+	SilenceErrors:      true,
+	Version:            version.Version,
+	DisableSuggestions: true,
+	CompletionOptions:  cobra.CompletionOptions{DisableDefaultCmd: true},
+	RunE: func(cmd *cobra.Command, _ []string) error {
 		return cmd.Help()
 	},
 }
@@ -39,7 +38,6 @@ func init() {
 	cobra.OnInitialize(initConfig)
 	rootCmd.PersistentFlags().StringVar(&apiURL, "api-url", "", "DevTools base URL (env: BRAVECTL_API_URL, default http://127.0.0.1:9222)")
 	rootCmd.PersistentFlags().DurationVar(&timeoutFlag, "timeout", 0, "per-command timeout (default 30s)")
-	rootCmd.PersistentFlags().BoolVar(&jsonOut, "json", false, "emit machine-readable JSON on stdout")
 }
 
 // initConfig runs once before any command, applying flag > env > default.
