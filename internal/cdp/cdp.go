@@ -19,8 +19,10 @@ import (
 // ConsoleMessage is one buffered console entry, flattened from
 // Runtime.consoleAPICalled or Runtime.exceptionThrown for machine consumption.
 type ConsoleMessage struct {
-	Type string `json:"type"`
-	Text string `json:"text"`
+	Type       string `json:"type"`
+	Text       string `json:"text"`
+	Truncated  bool   `json:"truncated,omitempty"`
+	TotalChars int    `json:"total_chars,omitempty"`
 }
 
 // RemoteObject is the subset of the CDP Runtime.RemoteObject shape used here.

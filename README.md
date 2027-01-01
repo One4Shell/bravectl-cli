@@ -28,6 +28,7 @@ make cross          # linux/darwin/windows × amd64/arm64 into dist/
 |---------|------|---------|
 | BRAVECTL_API_URL | `--api-url` | `http://127.0.0.1:9222` |
 | (none) | `--timeout` | `30s` |
+| BRAVECTL_MAX_CHARS | `--max-chars` | `0` (unlimited) |
 
 Resolution order: flag > environment variable > default.
 
@@ -39,10 +40,10 @@ bravectl tabs                         # list page tabs (MRU order)
 bravectl open URL                     # new tab, waits for load
 bravectl go [target] URL              # navigate, waits for load
 bravectl eval [target] EXPR [--await] # run JS → {"type","value"}
-bravectl text [target]                # visible text → {"text"}
-bravectl html [target]                # rendered HTML → {"html"}
+bravectl text [target] [--max-chars N] # visible text → {"text"}
+bravectl html [target] [--max-chars N] # rendered HTML → {"html"}
 bravectl shot [target] [--full --jpeg --out shot.png]
-bravectl console [target] [-s N] [--level error,warning]
+bravectl console [target] [-s N] [--level error,warning] [--max-items N]
 bravectl focus [target]               # bring tab to front
 bravectl close [target]               # close tab
 bravectl version                      # {"version":"v0.3.0",…}
@@ -55,6 +56,11 @@ tab.
 ## Output contract
 
 - stdout is exactly one JSON document per command.
+- Optional token budgeting: `--max-chars N` truncates large string fields
+  (`text`, `html`, string values of `eval`, console message text) and
+  `--max-items N` limits `tabs` / `console` lists. Truncation is opt-in and
+  adds `truncated:true` plus `total_chars` or `total_items`; existing fields
+  and default output are unchanged.
 - Errors are structured on stderr: `{"ok":false,"error":{"code":"...","message":"..."}}`
   with stable codes: `not_found`, `network`, `api_error`, `eval_error`,
   `unsupported`, `internal`.
@@ -69,8 +75,9 @@ bravectl open https://example.com
 bravectl eval example.com "document.title"
 # → {"type":"string","value":"Example Domain"}
 bravectl text example.com
+bravectl text example.com --max-chars 8000
 bravectl shot example.com --out shot.png
-bravectl console example.com -s 3 --level error
+bravectl console example.com -s 3 --level error --max-items 50
 ```
 
 A thrown JS expression is a failure (exit 1, `code: eval_error`, message =

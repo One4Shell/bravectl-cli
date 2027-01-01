@@ -18,6 +18,7 @@ func init() {
 func newConsoleCmd() *cobra.Command {
 	var seconds float64
 	var level string
+	var maxItems int
 	cmd := &cobra.Command{
 		Use:   "console [target]",
 		Short: "Capture console messages for a few seconds",
@@ -46,16 +47,33 @@ func newConsoleCmd() *cobra.Command {
 			messages := make([]cdp.ConsoleMessage, 0)
 			for _, m := range conn.Console() {
 				if levels == nil || levels[m.Type] {
+					var total int
+					m.Text, total, m.Truncated = output.TruncateRunes(m.Text, cfg.MaxChars)
+					if m.Truncated {
+						m.TotalChars = total
+					} else {
+						m.TotalChars = 0
+					}
 					messages = append(messages, m)
 				}
 			}
+			totalItems := 0
+			truncated := false
+			if maxItems > 0 && len(messages) > maxItems {
+				totalItems = len(messages)
+				messages = messages[:maxItems]
+				truncated = true
+			}
 			return output.WriteJSON(struct {
-				Messages []cdp.ConsoleMessage `json:"messages"`
-			}{messages})
+				Messages   []cdp.ConsoleMessage `json:"messages"`
+				Truncated  bool                 `json:"truncated,omitempty"`
+				TotalItems int                  `json:"total_items,omitempty"`
+			}{messages, truncated, totalItems})
 		},
 	}
 	cmd.Flags().Float64VarP(&seconds, "seconds", "s", 2, "how long to listen for console messages")
 	cmd.Flags().StringVar(&level, "level", "", "comma-separated types to keep (e.g. error,warning)")
+	cmd.Flags().IntVar(&maxItems, "max-items", 0, "return at most N messages (default unlimited)")
 	return cmd
 }
 

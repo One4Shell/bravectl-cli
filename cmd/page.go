@@ -139,11 +139,31 @@ func newEvalCmd() *cobra.Command {
 			spec, expr := twoArgs(args)
 			_, conn, res := evalOnTarget(spec, expr, await)
 			defer conn.Close()
+			value := res.Value
+			truncated := false
+			totalChars := 0
+			if cfg.MaxChars > 0 && res.Type == "string" && len(value) > 0 {
+				var s string
+				if json.Unmarshal(value, &s) == nil {
+					var total int
+					s, total, truncated = output.TruncateRunes(s, cfg.MaxChars)
+					if truncated {
+						b, err := json.Marshal(s)
+						if err != nil {
+							die(output.Err{Code: "internal", Message: fmt.Sprintf("encode truncated eval result: %v", err)})
+						}
+						value = b
+						totalChars = total
+					}
+				}
+			}
 			return output.WriteJSON(struct {
 				Type                string          `json:"type"`
 				Value               json.RawMessage `json:"value,omitempty"`
 				UnserializableValue string          `json:"unserializable_value,omitempty"`
-			}{res.Type, res.Value, res.UnserializableValue})
+				Truncated           bool            `json:"truncated,omitempty"`
+				TotalChars          int             `json:"total_chars,omitempty"`
+			}{res.Type, value, res.UnserializableValue, truncated, totalChars})
 		},
 	}
 	cmd.Flags().BoolVar(&await, "await", false, "await promises before returning")
@@ -159,9 +179,15 @@ func newTextCmd() *cobra.Command {
 			_, conn, res := evalOnTarget(targetSpec(args),
 				`document.body ? document.body.innerText : ""`, false)
 			defer conn.Close()
+			text, total, truncated := output.TruncateRunes(stringValue(res), cfg.MaxChars)
+			if !truncated {
+				total = 0
+			}
 			return output.WriteJSON(struct {
-				Text string `json:"text"`
-			}{stringValue(res)})
+				Text       string `json:"text"`
+				Truncated  bool   `json:"truncated,omitempty"`
+				TotalChars int    `json:"total_chars,omitempty"`
+			}{text, truncated, total})
 		},
 	}
 }
@@ -175,9 +201,15 @@ func newHTMLCmd() *cobra.Command {
 			_, conn, res := evalOnTarget(targetSpec(args),
 				`document.documentElement.outerHTML`, false)
 			defer conn.Close()
+			html, total, truncated := output.TruncateRunes(stringValue(res), cfg.MaxChars)
+			if !truncated {
+				total = 0
+			}
 			return output.WriteJSON(struct {
-				HTML string `json:"html"`
-			}{stringValue(res)})
+				HTML       string `json:"html"`
+				Truncated  bool   `json:"truncated,omitempty"`
+				TotalChars int    `json:"total_chars,omitempty"`
+			}{html, truncated, total})
 		},
 	}
 }

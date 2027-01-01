@@ -82,9 +82,10 @@ func newDevToolsServer(t *testing.T) *httptest.Server {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/json/list":
+			wsBase := "ws" + strings.TrimPrefix(srv.URL, "http")
 			_, _ = w.Write([]byte(`[
-				{"id":"ABC123","type":"page","title":"Example","url":"https://example.com/","webSocketDebuggerUrl":"ws://127.0.0.1:9222/devtools/page/ABC123"},
-				{"id":"DEF456","type":"browser_ui","title":"Tab Search","url":"chrome://tab-search.top-chrome/","webSocketDebuggerUrl":"ws://127.0.0.1:9222/devtools/page/DEF456"}
+				{"id":"ABC123","type":"page","title":"Example","url":"https://example.com/","webSocketDebuggerUrl":"` + wsBase + `/devtools/page/ABC123"},
+				{"id":"DEF456","type":"browser_ui","title":"Tab Search","url":"chrome://tab-search.top-chrome/","webSocketDebuggerUrl":"` + wsBase + `/devtools/page/DEF456"}
 			]`))
 		case r.URL.Path == "/json/new":
 			if r.Method == http.MethodPut {

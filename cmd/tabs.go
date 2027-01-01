@@ -28,7 +28,8 @@ func init() {
 }
 
 func newTabsCmd() *cobra.Command {
-	return &cobra.Command{
+	var maxItems int
+	cmd := &cobra.Command{
 		Use:   "tabs",
 		Short: "List open page tabs (most recently used first)",
 		Args:  cobra.NoArgs,
@@ -44,11 +45,22 @@ func newTabsCmd() *cobra.Command {
 					tabs = append(tabs, tab{ID: t.ID, Title: t.Title, URL: t.URL})
 				}
 			}
+			truncated := false
+			total := 0
+			if maxItems > 0 && len(tabs) > maxItems {
+				total = len(tabs)
+				tabs = tabs[:maxItems]
+				truncated = true
+			}
 			return output.WriteJSON(struct {
-				Tabs []tab `json:"tabs"`
-			}{tabs})
+				Tabs       []tab `json:"tabs"`
+				Truncated  bool  `json:"truncated,omitempty"`
+				TotalItems int   `json:"total_items,omitempty"`
+			}{tabs, truncated, total})
 		},
 	}
+	cmd.Flags().IntVar(&maxItems, "max-items", 0, "return at most N tabs (default unlimited)")
+	return cmd
 }
 
 func newOpenCmd() *cobra.Command {

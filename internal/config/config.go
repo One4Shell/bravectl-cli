@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -9,8 +10,9 @@ import (
 // flag > environment variable > default; cmd/ applies flag values after
 // calling Defaults().
 type Config struct {
-	APIURL  string
-	Timeout time.Duration
+	APIURL   string
+	Timeout  time.Duration
+	MaxChars int
 }
 
 // Env returns env[name] if set and non-empty, otherwise def.
@@ -25,8 +27,13 @@ func Env(name, def string) string {
 // prefixed with the CLI name (BRAVECTL_API_URL) plus sane defaults. The CDP
 // endpoint needs no credentials: it is served by Brave on localhost only.
 func Defaults(envPrefix string) Config {
+	maxChars, _ := strconv.Atoi(Env(envPrefix+"_MAX_CHARS", "0"))
+	if maxChars < 0 {
+		maxChars = 0
+	}
 	return Config{
-		APIURL:  Env(envPrefix+"_API_URL", "http://127.0.0.1:9222"),
-		Timeout: 30 * time.Second,
+		APIURL:   Env(envPrefix+"_API_URL", "http://127.0.0.1:9222"),
+		Timeout:  30 * time.Second,
+		MaxChars: maxChars,
 	}
 }
