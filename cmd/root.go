@@ -16,6 +16,7 @@ var (
 	apiURL       string
 	timeoutFlag  time.Duration
 	maxCharsFlag int
+	macrosFlag   string
 )
 
 var rootCmd = &cobra.Command{
@@ -40,6 +41,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&apiURL, "api-url", "", "DevTools base URL (env: BRAVECTL_API_URL, default http://127.0.0.1:9222)")
 	rootCmd.PersistentFlags().DurationVar(&timeoutFlag, "timeout", 0, "per-command timeout (default 30s)")
 	rootCmd.PersistentFlags().IntVar(&maxCharsFlag, "max-chars", 0, "truncate large string fields to N chars (env: BRAVECTL_MAX_CHARS, default unlimited)")
+	rootCmd.PersistentFlags().StringVar(&macrosFlag, "macros", "", "macro definitions file (env: BRAVECTL_MACROS)")
 }
 
 // initConfig runs once before any command, applying flag > env > default.
@@ -57,6 +59,9 @@ func initConfig() {
 		} else {
 			cfg.MaxChars = 0
 		}
+	}
+	if macrosFlag != "" {
+		cfg.MacrosPath = macrosFlag
 	}
 }
 

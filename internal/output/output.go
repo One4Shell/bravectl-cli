@@ -33,9 +33,15 @@ func WriteJSON(v any) error {
 // Fail writes the machine-readable failure to stderr and exits with status
 // 1. stdout is left untouched.
 func Fail(err Err) {
+	FailStatus(1, err)
+}
+
+// FailStatus writes the machine-readable failure to stderr and exits with the
+// given process status. stdout is left untouched.
+func FailStatus(status int, err Err) {
 	if err.Code == "" {
 		err.Code = "internal"
 	}
 	_ = json.NewEncoder(os.Stderr).Encode(failure{OK: false, Error: err})
-	os.Exit(1)
+	os.Exit(status)
 }

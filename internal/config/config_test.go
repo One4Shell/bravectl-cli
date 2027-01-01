@@ -9,6 +9,13 @@ func TestDefaultsMaxChars(t *testing.T) {
 	}
 }
 
+func TestDefaultsMacrosPath(t *testing.T) {
+	t.Setenv("BRAVECTL_MACROS", "/tmp/custom-macros.json")
+	if got := Defaults("BRAVECTL").MacrosPath; got != "/tmp/custom-macros.json" {
+		t.Fatalf("MacrosPath = %q", got)
+	}
+}
+
 func TestDefaultsMaxCharsInvalid(t *testing.T) {
 	t.Setenv("BRAVECTL_MAX_CHARS", "-5")
 	if got := Defaults("BRAVECTL").MaxChars; got != 0 {
